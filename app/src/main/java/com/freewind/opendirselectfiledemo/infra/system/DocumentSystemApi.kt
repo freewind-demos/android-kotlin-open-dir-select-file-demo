@@ -59,14 +59,15 @@ class AndroidDocumentSystemApi(
 
     private fun buildDocumentUriForLaunch(sourceUri: Uri, parentTreeUri: Uri?): Uri? {
         val documentId = runCatching { DocumentsContract.getDocumentId(sourceUri) }.getOrNull()
-        if (documentId != null) {
-            return DocumentsContract.buildDocumentUriUsingTree(
-                parentTreeUri ?: sourceUri,
-                documentId,
-            )
+        if (documentId != null && parentTreeUri != null) {
+            return runCatching {
+                DocumentsContract.buildDocumentUriUsingTree(parentTreeUri, documentId)
+            }.getOrElse {
+                sourceUri
+            }
         }
 
-        return parentTreeUri
+        return sourceUri.takeIf { documentId != null } ?: parentTreeUri
     }
 
     private fun buildParentTreeUri(sourceUri: Uri): Uri? {
