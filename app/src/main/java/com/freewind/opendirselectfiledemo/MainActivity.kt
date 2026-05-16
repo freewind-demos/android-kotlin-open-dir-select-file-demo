@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +28,9 @@ import com.freewind.opendirselectfiledemo.domain.store.DemoStore
 import com.freewind.opendirselectfiledemo.infra.system.AndroidDocumentSystemApi
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        private const val TAG = "OpenDirSelectDemo"
+    }
     private val store = DemoStore()
     private val handler by lazy {
         DemoHandler(
@@ -36,8 +40,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private val pickFileLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            handler.onFilePicked(result.data?.data)
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            Log.d(TAG, "pickFile result uri=$uri")
+            handler.onFilePicked(uri)
         }
 
     private val openDirectoryLauncher =
@@ -56,9 +61,13 @@ class MainActivity : ComponentActivity() {
             ) {
                 DemoScreen(
                     state = state,
-                    onPickFile = { pickFileLauncher.launch(handler.createPickFileIntent()) },
+                    onPickFile = {
+                        Log.d(TAG, "launch OpenDocument")
+                        pickFileLauncher.launch(arrayOf("*/*"))
+                    },
                     onOpenDirectory = {
                         val intent = handler.createOpenDirectoryIntent() ?: return@DemoScreen
+                        Log.d(TAG, "launch openDirectory intent=$intent")
                         handler.onOpenDirectoryLaunched()
                         openDirectoryLauncher.launch(intent)
                     },
